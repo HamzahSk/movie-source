@@ -4,14 +4,13 @@
   if (window.__freepiStreamObserver) return;
   window.__freepiStreamObserver = true;
   var F = window.__freepi, start = Date.now(), selected = false, active = false, sent = false;
-  var observed = [], responseTracks = [], embedUrls = [], frameDepth = 0, stateKey = '', lastSend = 0;
+  var observed = [], responseTracks = [], frameDepth = 0, stateKey = '', lastSend = 0;
   var ancestorBlocked = false, ancestorPending = false;
   var failedScripts = 0, jsErrors = 0, ready = false, setupError = false, boundPlayer = null;
   var timer = null, verifyObserved = false;
   var maxDepth = window.__freepiMaxDepth === undefined ? 6 : window.__freepiMaxDepth;
   var deadline = window.__freepiDeadline || (start + (window.__freepiTimeoutMs || 29000));
   var selector = 'iframe#main-player,iframe#video-iframe,iframe[allowfullscreen],iframe[allow*="fullscreen"],.player iframe,#player iframe,#vstr iframe';
-
   function state(stage, value) {
     if (!active || stateKey === stage + value) return;
     stateKey = stage + value;
@@ -20,9 +19,7 @@
   function register() {
     try { window.FreepiScrapeBridge.playerPage(window.__freepiRequestId, location.href); } catch (e) {}
   }
-  function activate(depth) {
-    if (!active) { active = true; frameDepth = depth; register(); state('PLAYER_HTML', document.readyState); }
-  }
+  function activate(depth) { if (!active) { active = true; frameDepth = depth; register(); state('PLAYER_HTML', document.readyState); } }
   window.addEventListener('message', function (event) {
     if (event.source !== window.parent || window === window.top) return;
     var v = event.data;
@@ -40,27 +37,10 @@
     }
   }, true);
   window.addEventListener('unhandledrejection', function () { jsErrors++; state('PLAYER_INITIALIZATION', 'js_error'); });
-
-  function addEmbedUrl(raw, base) {
-    if (typeof raw !== 'string' || !raw.trim()) return;
-    try {
-      var href = new URL(raw.trim(), base || location.href).href;
-      if (/^https?:\/\//i.test(href) && embedUrls.indexOf(href) === -1 && embedUrls.length < 50) {
-        embedUrls.push(href);
-      }
-    } catch (e) {}
-  }
-
   function inspect(value, depth, trackContext, base) {
     if (!value || depth > 12 || typeof value !== 'object') return;
     if (Array.isArray(value)) { value.slice(0, 200).forEach(function (v) { inspect(v, depth + 1, trackContext, base); }); return; }
     if (value.drm) return;
-
-    var embedCandidate = [value.embedUrl, value.embed_url, value.playerUrl, value.player_url].find(function (v) {
-      return typeof v === 'string' && v.trim();
-    });
-    if (embedCandidate) addEmbedUrl(embedCandidate, base);
-
     var file = [value.fileUrl, value.file, value.src, value.url].find(function (v) { return typeof v === 'string' && v.trim(); });
     if (trackContext || /^(subtitles|captions)$/.test(value.kind || '')) {
       if (responseTracks.length < 200 && file) responseTracks.push({file:new URL(file,base).href,kind:'subtitles',label:value.label,language:value.language || value.srclang});
@@ -70,7 +50,6 @@
       if (value[key] && typeof value[key] === 'object') inspect(value[key], depth + 1, /^(tracks|subtitles|captions)$/.test(key), base);
     });
   }
-
   // Observe completed XHR JSON without replaying a request. fetch stays native: the captured
   // provider checks fetch.toString(), and replacing it changes provider initialization behavior.
   var originalOpen = XMLHttpRequest.prototype.open;
@@ -96,21 +75,6 @@
     }, {once:true});
     return originalOpen.apply(this, arguments);
   };
-
-  function bindEmbedFrames() {
-    if (!embedUrls.length) return;
-    var targetUrl = embedUrls[embedUrls.length - 1];
-    var frames = Array.from(document.querySelectorAll('iframe'));
-    var matched = frames.find(function (f) {
-      return f.matches && f.matches(selector);
-    });
-    if (matched) {
-      if (!matched.src || matched.src === 'about:blank') {
-        matched.src = targetUrl;
-      }
-    }
-  }
-
   function gate() {
     // playcdn creates .custom-play-btn AFTER successful /verify metadata. It only starts
     // JWPlayer; its presence is not evidence of an advertising/authentication gate.
@@ -120,7 +84,6 @@
       return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
     });
   }
-
   function gather() {
     var media = [], subtitles = [], seen = Object.create(null);
     function add(raw, type) {
@@ -161,9 +124,8 @@
         });
       }
     } catch (e) {}
-    return {pageUrl:location.href,media:media,subtitles:subtitles,depth:frameDepth,embedUrls:embedUrls};
+    return {pageUrl:location.href,media:media,subtitles:subtitles,depth:frameDepth};
   }
-
   function failure() {
     var stage = 'PLAYER_METADATA', reason = 'no authorized playable source exposed through public player APIs or accessible network metadata';
     if (ancestorBlocked || gate()) { stage = 'PLAYER_INITIALIZATION'; reason = 'provider requires user interaction or advertising flow; native extraction cannot continue automatically'; }
@@ -175,11 +137,9 @@
     else if (!ready) { stage = 'PLAYER_INITIALIZATION'; reason = 'player did not expose a ready state or playable metadata'; }
     return F.errorPayload('TIMEOUT', stage + ': ' + reason);
   }
-
   function tick() {
     clearTimeout(timer); timer = null;
     if (sent || (!active && window !== window.top)) return;
-    bindEmbedFrames();
     if (window === window.top && !selected) {
       var frame = document.querySelector('iframe#main-player');
       if (frame) {
