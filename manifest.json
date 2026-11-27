@@ -13,9 +13,20 @@
         "home": "src/lk21/home.js",
         "list": "src/lk21/list.js",
         "detail": "src/lk21/detail.js",
-        "stream": "src/lk21/stream.js"
+        "stream": "src/lk21/stream.js",
+        "streamObserver": "extractor/shared/observer.js"
       },
       "capabilities": ["catalog", "search", "details", "series", "stream-resolution"]
+    },
+    {
+      "id": "moviebox",
+      "version": "1.0.0",
+      "name": "MovieBox",
+      "entry": "src/moviebox/source.js",
+      "scripts": {
+        "client": "src/moviebox/client.js"
+      },
+      "capabilities": ["catalog", "search", "details", "series", "stream-resolution", "subtitles"]
     }
   ],
   "extractors": [
