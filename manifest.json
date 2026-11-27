@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "baseUrl": "https://raw.githubusercontent.com/HamzahSk/movie-source/main/",
+  "sources": [
+    {
+      "id": "lk21",
+      "version": "1.0.0",
+      "name": "LK21",
+      "entry": "src/lk21/source.js",
+      "scripts": {
+        "common": "src/lk21/common.js",
+        "home": "src/lk21/home.js",
+        "list": "src/lk21/list.js",
+        "detail": "src/lk21/detail.js",
+        "stream": "src/lk21/stream.js"
+      },
+      "capabilities": ["catalog", "search", "details", "series", "stream-resolution"]
+    }
+  ],
+  "extractors": [
+    { "id": "p2p", "version": "1.0.0", "name": "P2P", "entry": "extractor/p2p/index.js", "capabilities": ["hls", "dash", "mp4", "subtitles"] },
+    { "id": "hydrax", "version": "1.0.0", "name": "Hydrax", "entry": "extractor/hydrax/index.js", "capabilities": ["hls", "dash", "mp4", "subtitles"] }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@hamzahsk/movie-source",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify": "node tools/verify-manifest.js && node tools/verify-extractors.js && node tools/scrape-verify/run.js fixtures"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.1"
+  }
+}
