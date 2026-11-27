@@ -23,6 +23,7 @@ const FIXTURES = join(ROOT, 'fixtures');
 const OUT = join(ROOT, 'out');
 
 const commonJs = readFileSync(join(ASSETS, 'common.js'), 'utf8');
+const streamObserverJs = readFileSync(resolve(ROOT, '../../extractor/shared/observer.js'), 'utf8');
 
 function pageScript(name) {
   return readFileSync(join(ASSETS, `${name}.js`), 'utf8');
@@ -54,7 +55,7 @@ async function extractOnFixture(browser, fixture, scriptName, requestId) {
       postMessage: (id, payload) => { holder.__freepiPayload = payload; }
     };
   });
-  const bundled = wrap(requestId, fileUrl, pageScript(scriptName));
+  const bundled = wrap(requestId, fileUrl, scriptName === 'stream' ? streamObserverJs : pageScript(scriptName));
   const started = Date.now();
   await page.evaluate(bundled);
   const payload = await page.waitForFunction(() => window.__freepiPayload && true, { timeout: 20000 })
@@ -78,7 +79,7 @@ async function extractOnFixture(browser, fixture, scriptName, requestId) {
 async function verifyFixtures() {
   mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({
-    ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+    executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
     headless: true
   });
   const tasks = [
@@ -102,7 +103,7 @@ async function verifyFixtures() {
 async function probeLive() {
   // No bypassing: record what the host actually answers to a real Chromium.
   const browser = await chromium.launch({
-    ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+    executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
     headless: true
   });
   const urls = [

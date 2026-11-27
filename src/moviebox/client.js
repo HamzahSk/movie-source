@@ -140,7 +140,7 @@ export class MovieBoxClient {
     }
   }
 
-  async webRequest(path, { method = 'GET', body, referer = 'https://moviebox.ph/' } = {}) {
+  async webRequest(path, { method = 'GET', body, referer = 'https://movieboxhd.net/' } = {}) {
     const url = `${API_BASE}${path}`;
     const headers = {
       'user-agent': WEB_USER_AGENT,
@@ -152,8 +152,14 @@ export class MovieBoxClient {
   }
 
   async home() {
-    const data = dataOf(await this.webRequest('/home?host=moviebox.ph'), 'MovieBox home');
-    return parseHome(data);
+    let response;
+    try { response = await this.webRequest('/home?host=movieboxhd.net'); }
+    catch (error) {
+      // The canonical browser host is movieboxhd.net; retain the documented alias as a retryable CDN fallback.
+      if (!(error instanceof MovieBoxError) || ![401, 403, 404].includes(error.status)) throw error;
+      response = await this.webRequest('/home?host=moviebox.ph', { referer: 'https://moviebox.ph/' });
+    }
+    return parseHome(dataOf(response, 'MovieBox home'));
   }
 
   async list({ type = 'movie', page = 1, perPage = 24, sort = 'RECOMMEND', genre = 'ALL', country = 'ALL', year = 'ALL', language = 'ALL' } = {}) {
@@ -166,7 +172,7 @@ export class MovieBoxClient {
   }
 
   async search(query, page = 1, perPage = 20) {
-    const raw = dataOf(await this.apiRequest('POST', '/wefeed-mobile-bff/subject-api/search', { keyword: query, page, perPage }), 'MovieBox search');
+    const raw = dataOf(await this.webRequest('/subject/search', { method: 'POST', body: { keyword: query, page, perPage, subjectType: 0 } }), 'MovieBox search');
     return parseSearch(raw, query, page, perPage);
   }
 

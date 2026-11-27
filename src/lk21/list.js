@@ -12,10 +12,13 @@
       .test(body) || !!document.querySelector('.no-results, .search-no-results, #no-results, .not-found');
   }
 
+  var requested = new URL(window.__freepiRequestUrl || location.href);
+  var isSearch = requested.searchParams.has('s');
+
   function collectGrid() {
-    var scope = document.querySelector('#post-container, .gallery-grid, .movies-list, .video-list-wrapper, main') || document.body;
+    var scope = document.querySelector('.search-results, #search-results, #search-result, #post-container, .gallery-grid, .movies-list, .video-list-wrapper, main') || document.body;
     var items = F.collectCards(scope);
-    if (!items.length) items = F.collectCards(document).slice(0, 200);
+    if (!items.length && !isSearch) items = F.collectCards(document).slice(0, 200);
     return { items: items, scope: scope };
   }
 
@@ -52,7 +55,14 @@
   F.finish(function () {
     var grid = collectGrid();
     var items = grid.items;
-    if (!items.length) items = collectFiltered();
+    if (!items.length && !isSearch) items = collectFiltered();
+    if (isSearch) {
+      var heading = F.text(document.querySelector('h1, .page-title'));
+      if (!/search|pencarian|hasil|cari/i.test(heading) && !document.querySelector('.search-results, #search-results, #search-result, .search-no-results')) {
+        F.send(F.errorPayload('MALFORMED', 'LK21 did not return a recognizable search results page.'));
+        return;
+      }
+    }
 
     var page = F.pageFromUrl();
     var pagination = F.paginationInfo(page);

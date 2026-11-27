@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "baseUrl": "https://raw.githubusercontent.com/HamzahSk/movie-source/main/",
   "sources": [
     {
       "id": "lk21",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "name": "LK21",
       "entry": "src/lk21/source.js",
       "scripts": {
@@ -16,21 +16,90 @@
         "stream": "src/lk21/stream.js",
         "streamObserver": "extractor/shared/observer.js"
       },
-      "capabilities": ["catalog", "search", "details", "series", "stream-resolution"]
+      "capabilities": [
+        "catalog",
+        "search",
+        "details",
+        "series",
+        "stream-resolution"
+      ],
+      "runtime": {
+        "version": 1,
+        "module": "catalog-runtime",
+        "export": "lk21"
+      },
+      "operations": [
+        "home",
+        "search",
+        "list",
+        "detail",
+        "stream"
+      ]
     },
     {
       "id": "moviebox",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "name": "MovieBox",
       "entry": "src/moviebox/source.js",
       "scripts": {
         "client": "src/moviebox/client.js"
       },
-      "capabilities": ["catalog", "search", "details", "series", "stream-resolution", "subtitles"]
+      "capabilities": [
+        "catalog",
+        "search",
+        "details",
+        "series",
+        "stream-resolution",
+        "subtitles"
+      ],
+      "runtime": {
+        "version": 1,
+        "module": "catalog-runtime",
+        "export": "moviebox"
+      },
+      "operations": [
+        "home",
+        "search",
+        "list",
+        "detail",
+        "stream",
+        "episodes"
+      ]
     }
   ],
   "extractors": [
-    { "id": "p2p", "version": "1.0.0", "name": "P2P", "entry": "extractor/p2p/index.js", "capabilities": ["hls", "dash", "mp4", "subtitles"] },
-    { "id": "hydrax", "version": "1.0.0", "name": "Hydrax", "entry": "extractor/hydrax/index.js", "capabilities": ["hls", "dash", "mp4", "subtitles"] }
-  ]
+    {
+      "id": "p2p",
+      "version": "1.0.0",
+      "name": "P2P",
+      "entry": "extractor/p2p/index.js",
+      "capabilities": [
+        "hls",
+        "dash",
+        "mp4",
+        "subtitles"
+      ]
+    },
+    {
+      "id": "hydrax",
+      "version": "1.0.0",
+      "name": "Hydrax",
+      "entry": "extractor/hydrax/index.js",
+      "capabilities": [
+        "hls",
+        "dash",
+        "mp4",
+        "subtitles"
+      ]
+    }
+  ],
+  "runtimeVersion": 1,
+  "modules": {
+    "catalog-runtime": {
+      "path": "dist/runtime.js",
+      "version": "1.1.0",
+      "sha256": "8c725f8c6587d299a150e733c888a9c141d5ec009ab9012b12bfb2a7ca6f067d",
+      "dependencies": []
+    }
+  }
 }

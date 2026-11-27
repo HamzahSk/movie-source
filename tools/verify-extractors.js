@@ -39,3 +39,10 @@ assert.deepEqual(extractHydrax('<video><source src="/master.m3u8" type="applicat
 ]);
 
 console.log('extractors ok: video-node payloads, P2P compatibility, Hydrax player metadata, subtitles, and DRM filtering');
+
+const { readFileSync } = await import('node:fs');
+const fixtureNode = readFileSync(new URL('../extractor/hydrax/fixtures/video-node.html', import.meta.url), 'utf8');
+assert.match(fixtureNode, /embedUrl/);
+const fixtureApi = JSON.parse(readFileSync(new URL('../extractor/hydrax/fixtures/api.json', import.meta.url), 'utf8'));
+assert.equal(parseHydraxResponse(fixtureApi, videoNodeUrl, request.url).extractor, 'hydrax');
+console.log('Hydrax fixture capture ok: node/API handoff is validated and the embed is treated as provider-owned.');

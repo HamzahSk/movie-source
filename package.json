@@ -4,9 +4,14 @@
   "type": "module",
   "scripts": {
     "verify": "node tools/verify-manifest.js && node tools/verify-extractors.js && node tools/verify-moviebox.js && node tools/scrape-verify/run.js fixtures",
-    "verify:live": "node tools/verify-moviebox-live.js && node tools/verify-hydrax-live.js"
+    "verify:live": "node tools/verify-moviebox-live.js && node tools/verify-hydrax-live.js",
+    "build": "node tools/build-runtime.js"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "playwright": "^1.49.1"
+  },
+  "dependencies": {
+    "devalue": "^6.0.4"
   }
 }

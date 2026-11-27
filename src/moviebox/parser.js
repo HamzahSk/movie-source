@@ -21,7 +21,7 @@ export function normalizeCard(raw) {
     subjectId: String(id),
     title: string(item.title || raw?.word, 'Untitled'),
     type: Number(item.subjectType) === 1 ? 'movie' : 'series',
-    url: safeUrl(item.detailPath ? `https://moviebox.ph/movies/${item.detailPath}?id=${encodeURIComponent(id)}` : 'https://moviebox.ph/'),
+    url: safeUrl(item.detailPath ? `https://movieboxhd.net/moviedetail/${item.detailPath}?id=${encodeURIComponent(id)}` : 'https://movieboxhd.net/'),
     poster: coverUrl(item.cover),
     backdrop: safeUrl(still),
     rating: item.imdbRatingValue == null ? null : string(item.imdbRatingValue),
@@ -35,8 +35,15 @@ export function normalizeCard(raw) {
 
 export function parseHome(data) {
   const sections = { featured: [], popular: [], latest: [], recommended: [], series: [] };
+  const shelves = [];
   for (const group of array(data.operatingList)) {
-    const items = array(group.subjects).map(normalizeCard).filter(Boolean);
+    const entries = group.type === 'BANNER' ? array(group.banner?.items).filter(item => !item.isAd && item.subject) : array(group.subjects);
+    const items = entries.map(raw => {
+      const card = normalizeCard(raw);
+      if (card && raw.subject) { card.title = raw.title || card.title; card.backdrop = coverUrl(raw.image) || card.backdrop; }
+      return card;
+    }).filter(Boolean);
+    shelves.push({ title: string(group.title), type: string(group.type), items, genreTopId: string(group.genreTopId), detailPath: string(group.detailPath) });
     if (!items.length) continue;
     const name = `${group.type || ''} ${group.title || ''}`.toLowerCase();
     if (name.includes('banner')) sections.featured.push(...items);
@@ -73,6 +80,7 @@ export function parseHome(data) {
     schema: 'freepi.home.v1', ok: true,
     data: {
       sections,
+      shelves,
       filters: { genres: [...genreNames.values()], countries: [], years: [], qualities: [] },
       rawSections: array(data.operatingList),
       platformList: array(data.platformList)
@@ -116,36 +124,38 @@ export function parseEpisodes(data) {
   return array(data.seasons).map((season) => ({
     season: Number(season.se) || 1,
     episode_count: Math.max(0, Number(season.maxEp) || 0),
+    episode_numbers: string(season.allEp).trim() ? string(season.allEp).split(',').map(Number).filter(n => Number.isInteger(n) && n > 0 && n <= Number(season.maxEp)) : Array.from({ length: Math.min(500, Math.max(0, Number(season.maxEp) || 0)) }, (_, i) => i + 1),
     resolutions: array(season.resolutions)
   }));
 }
 
 export function parseDetail(data, episodes = []) {
-  const detailPath = string(data.detailUrl).split('/').filter(Boolean).at(-1) || string(data.detailPath);
+  const detailPath = string(data.detailPath) || string(data.detailUrl).split('?')[0].split('/').filter(Boolean).at(-1) || '';
   const id = string(data.subjectId);
   const isMovie = Number(data.subjectType) === 1;
   const still = array(data.stills).find((entry) => entry?.url)?.url;
-  const url = safeUrl(`https://moviebox.ph/movies/${encodeURIComponent(detailPath)}?id=${encodeURIComponent(id)}`);
+  const url = safeUrl(`https://movieboxhd.net/moviedetail/${encodeURIComponent(detailPath)}?id=${encodeURIComponent(id)}`);
   return {
     schema: 'freepi.detail.v1', ok: true,
     data: {
       slug: `moviebox:${id}`, subjectId: id, title: string(data.title, 'Untitled'), url,
       poster: coverUrl(data.cover), backdrop: safeUrl(still), synopsis: string(data.description),
-      year: releaseYear(data.releaseDate), durationText: data.duration == null ? null : string(data.duration),
+      year: releaseYear(data.releaseDate), durationText: data.duration == null ? null : `${Math.floor(Number(data.duration) / 3600)}h ${Math.floor(Number(data.duration) % 3600 / 60)}m`,
       rating: data.imdbRatingValue == null ? null : string(data.imdbRatingValue),
       ratingCount: data.imdbRatingCount == null ? null : string(data.imdbRatingCount),
       type: isMovie ? 'movie' : 'series', genres: string(data.genre).split(/[,|]/).map((value) => value.trim()).filter(Boolean),
+      countries: string(data.countryName).split(',').map(s => s.trim()).filter(Boolean),
       country: string(data.countryName), language: string(data.language), detailPath,
       dubs: array(data.dubs).filter((dub) => dub && typeof dub === 'object').map((dub) => ({ subjectId: string(dub.subjectId), language: string(dub.lanName || dub.language) })),
       seasons: episodes.map((season) => ({
         number: season.season,
-        episodes: Array.from({ length: season.episode_count }, (_, index) => ({
-          number: index + 1,
-          title: `Episode ${index + 1}`,
-          slug: `moviebox:${id}:s${season.season}:e${index + 1}`
+        episodes: (season.episode_numbers || Array.from({ length: Math.min(500, season.episode_count) }, (_, i) => i + 1)).map(number => ({
+          number,
+          title: `Episode ${number}`,
+          slug: `moviebox:${id}:s${season.season}:e${number}`
         }))
       })),
-      sources: [{ provider: 'MovieBox', label: 'MovieBox', embedUrl: url, decodedUrl: url, qualities: [], maxQuality: null }],
+      sources: [{ provider: 'MovieBox', label: 'MovieBox', embedUrl: url, decodedUrl: url, qualities: [], maxQuality: null, sourceId: 'moviebox', externalId: id, detailPath }],
       subtitles: [], related: []
     }
   };
