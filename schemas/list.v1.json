@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://movie-source.invalid/schemas/list.v1.json",
+  "title": "freepi.list.v1",
+  "type": "object",
+  "required": ["schema", "ok", "data"],
+  "properties": {
+    "schema": { "const": "freepi.list.v1" },
+    "ok": { "const": true },
+    "source": { "type": "object" },
+    "data": {
+      "type": "object",
+      "required": ["items", "page", "totalPages"],
+      "properties": {
+        "title": { "type": "string" },
+        "items": { "type": "array", "items": { "$ref": "https://movie-source.invalid/schemas/card.json" } },
+        "page": { "type": "integer", "minimum": 1 },
+        "totalPages": { "type": "integer", "minimum": 1 },
+        "nextPageUrl": { "type": ["string", "null"] },
+        "emptyHint": { "type": ["boolean", "null"] }
+      }
+    }
+  }
+}

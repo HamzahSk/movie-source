@@ -1,138 +1,175 @@
 # movie-source
 
-`movie-source` is the public, source-agnostic registry consumed by
-`rofil.movie.app`. It owns catalog
-scraping, source APIs, and stream-provider extraction. The Android client reads
-`manifest.json`, verifies the listed runtime module hashes, executes the
-registered module in an isolated JavaScript runtime, and consumes normalized
-`freepi.*.v1` envelopes. Source selectors and provider rules do not need to be
-copied into the Android repository.
+`movie-source` is the public, source-agnostic extension registry consumed by
+`rofil.movie.app`. It owns catalog scraping, source APIs, and stream-provider
+extraction. The Android client reads `manifest.json`, verifies the listed
+module hashes, concatenates each source's dependency tree, executes the
+registered module in an isolated JavaScript runtime (WebView), and consumes
+normalized `freepi.*.v1` envelopes. Source selectors and provider rules do not
+need to be copied into the Android repository.
+
+The project is a **JavaScript extension system** in the spirit of Tachiyomi
+Extensions, minus the build step: every provider is one folder under
+`extensions/` containing plain `.js` modules, a `config.json` descriptor, and
+`README`; no Kotlin, no Gradle, no APK, no Tachiyomi dependencies.
 
 ## Repository layout
 
 ```text
-manifest.json                 versioned source and extractor registry
-src/<source-id>/              source adapters and page/client scripts
-src/runtime/                  bundled runtime entrypoint and source exports
-src/sources/                  source metadata helpers
-extractor/<extractor-id>/     provider-specific stream adapters
-extractor/shared/             shared video-node and observer utilities
-dist/runtime.js               bundled catalog runtime module
-tools/                        build, manifest, extractor, fixture, and live checks
+manifest.json               versioned registry: sources, extractors, modules, SHA-256
+runtime/                    WebView runtime contract documentation and loading notes
+shared/                     shared runtime helpers (fetch bridge, envelopes, errors)
+extractors/                 REUSABLE stream resolvers (videasy, p2p, hydrax, okru, …)
+  index.js                  extractor registry: resolve(urlOrProvider, options)
+extensions/                 one folder per provider/source
+  movy/                     extension: TMDB catalog + Videasy streams
+  lk21/                     extension: WordPress DOM scraping source
+  moviebox/                 extension: MovieBox API source
+schemas/                    JSON Schemas for manifest + every freepi.*.v1 envelope
+tools/                      build, manifest verification, extension tests, scaffolding
 ```
 
-The current manifest is schema version `1`, runtime version `1`, and module
-version `1.1.0`. It registers these sources:
+`dist/`, `src/` and the old `extractor/` folder were removed in v2.0.0; all
+modules are emitted from `extensions/` and `shared/` + `extractors/` directly.
 
-- **`lk21`** — `src/lk21/source.js`, with `common`, `home`, `list`, `detail`,
-  `stream`, and the shared stream observer scripts. It supports catalog,
-  search, details, series, and stream resolution.
-- **`moviebox`** — `src/moviebox/source.js`, backed by the MovieBox web client
-  and parser. It supports catalog, search, details, series, stream resolution,
-  subtitles, and the `episodes` operation.
+## Current registry
 
-The registered stream extractors are **`p2p`** and **`hydrax`**. Their entries
-are `extractor/p2p/index.js` and `extractor/hydrax/index.js`; both normalize
-public HLS/DASH/MP4 candidates and subtitle tracks while rejecting DRM or
-unsafe URLs. The shared `observer.js` and `video-node.js` files are support
-modules rather than separate manifest extractors.
+`manifest.json` schema version `1`, runtime version `1` (unchanged; the
+Android client keeps `SourceModuleStore` / `RemoteSourceRuntime` exactly as
+they are). Sources:
+
+| id | extension | operations | stream resolver |
+| --- | --- | --- | --- |
+| `movy` | `extensions/movy/` | home, search, list, detail, episodes, stream | shared `extractors/videasy.js` |
+| `lk21` | `extensions/lk21/` | home, search, list, detail, stream | dedicated browser pipeline |
+| `moviebox` | `extensions/moviebox/` | home, search, list, detail, episodes, stream | inline API streams |
+
+Shared stream extractors registered under `extractors/` — **videasy**, **p2p**,
+**hydrax**, plus generic **okru**, **dailymotion**, and **direct**. Any
+extension may resolve through them:
+
+```js
+const result = await globalThis.FreepiExtractors.resolve('videasy', {
+  server: 'Miami', path: 'movie/123', title, year, imdbId, tmdbId,
+  baseUrl: 'https://db.wecollege.net'
+});
+// → { extractor, media: [...], subtitles: [...] }
+```
+
+## How extensions load on Android
+
+`SourceModuleStore` validates the manifest, then `RemoteSourceRuntime`:
+
+1. reads the active source's `runtime.module`;
+2. concatenates that module's `dependencies` tree in manifest order;
+3. evaluates the whole bundle in a blank WebView, so **every module is a plain
+   script** (IIFE) — no `import`, no `require`, no Node APIs;
+4. calls `MovieSources[export][operation](args)` and receives a JSON envelope.
+
+Module order is not optional: `extractors/videasy.js` depends on
+`extractor-registry` + `extractor-shared` + `extractor-playlist`, and each of
+those is listed in `manifest.json` with its own SHA-256.
 
 ## Source execution contract
 
-Each source declares an `id`, `entry`, capabilities, supported `operations`,
-and a `runtime` object in `manifest.json`. The runtime calls the source export
-with a JSON object. The usual operation inputs are:
+Each source declares an `id`, `entry`, `capabilities`, `operations`, and a
+`runtime` object in `manifest.json`. The runtime invokes:
 
 | Operation | Input | Result |
 | --- | --- | --- |
-| `home` | `{}` | `freepi.home.v1` with catalog sections and filters |
-| `search` | `{ query, page?, perPage? }` | `freepi.list.v1` search results |
-| `list` | `{ url, page?, ...filters }` | `freepi.list.v1` catalog page |
-| `detail` | `{ url }` | `freepi.detail.v1` title, metadata, episodes, providers, and related cards |
-| `episodes` | `{ url }` | `freepi.episodes.v1` season/episode data (currently MovieBox) |
-| `stream` | `{ url, source, pageUrl }` | `freepi.stream.v1` playable media and subtitles |
+| `home` | `{}` | `freepi.home.v1` (sections + filters) |
+| `search` | `{ query, page?, … }` | `freepi.list.v1` |
+| `list` | `{ url, page?, … }` | `freepi.list.v1` |
+| `detail` | `{ url }` | `freepi.detail.v1` |
+| `episodes` | `{ url }` | `freepi.episodes.v1` |
+| `stream` | `{ url, source, pageUrl }` | `freepi.stream.v1` |
 
-Successful responses have this envelope shape:
+Envelope shape:
 
 ```json
 {
-  "schema": "freepi.list.v1",
+  "schema": "freepi.home.v1",
   "ok": true,
-  "source": { "id": "source-id", "finalUrl": "https://…" },
-  "data": {}
+  "source": { "id": "movy", "finalUrl": "https://movy.example/home" },
+  "data": { "sections": {}, "filters": {} }
 }
 ```
 
-The normalized `data` objects are deliberately small and source-neutral:
+Failures use `freepi.error.v1` with `ok:false` and `error: { code, message }`.
+Codes are uppercase (`ACCESS_BLOCKED`, `NETWORK`, `TIMEOUT`, `MALFORMED`,
+`EMPTY_PAGE`, `PLAYER_METADATA`, `API_RESPONSE`, `JS_ERROR`, `UNSUPPORTED`).
+The Android `ScrapeValidator` maps them to typed exceptions.
 
-- Home data has `sections` (`featured`, `popular`, `latest`, `recommended`,
-  `series`) and `filters`.
-- List data has `title`, `items`, `page`, `totalPages`, `nextPageUrl`, and an
-  optional `emptyHint`. Each card contains `slug`, `title`, `url`, `poster`,
-  `rating`, `quality`, `duration`, `genres`, and `year`.
-- Detail data has title/poster/backdrop/synopsis metadata, `sources`,
-  `subtitles`, `related`, and optional series fields (`seasons`, `episodes`,
-  `firstSlug`, `nextSlug`, and related counters).
-- Episodes data contains `seasons`, each with a season number and episode
-  entries.
-- Stream data contains `media` entries with an absolute URL, type or MIME
-  hint, optional request headers and quality, plus `subtitles`. The stream
-  observer may also emit an intermediate video-node envelope containing the
-  provider-owned `embedUrl`.
+Full JSON Schemas are in `schemas/`: `manifest.json`, `extension-config.json`,
+`home.v1.json`, `list.v1.json`, `detail.v1.json`, `episodes.v1.json`,
+`stream.v1.json`, `error.v1.json` and `card.json`.
 
-Failures use `freepi.error.v1` with `ok: false` and an `error` object containing
-a stable `code` and user-safe `message`. Clients must treat missing optional
-fields as absent and validate URLs before playback.
+## Add a new source (extension)
 
-## Add a source
+1. Scaffold:
+   ```bash
+   npm run new -- my-site --name "My Site" --lang en --ops home,search,list,detail,stream
+   ```
+2. Implement `extensions/my-site/index.js`. Start from the template and use the
+   shared runtime:
+   ```js
+   const RT = globalThis.FreepiRuntime;      // fetch bridge, envelopes, errors
+   const EX = globalThis.FreepiExtractors;   // shared stream resolvers
+   ```
+   Keep network access behind `RT.fetch`; never import ESM or Node modules (the
+   WebView has none).
+3. Set `config.json` (id, version, operations, `runtime.export`, `dependencies`).
+4. `npm run build` — bundles `index.js` → `extension.js`, recomputes hashes and
+   rewrites `manifest.json`.
+5. `npm run verify` — manifest schema, every module hash, response schemas, and
+   the full fixture flow.
 
-1. Create `src/<source-id>/` and expose the operations your source supports.
-   Follow the existing runtime clients or browser scripts; keep network access
-   behind the runtime's fetch bridge.
-2. Return the normalized envelopes above. Do not return HTML as the Android
-   UI contract, and do not put Android-specific classes or selectors in the
-   source registry.
-3. Add a source entry to `manifest.json` with a unique lowercase ID, entry path,
-   capabilities, operations, runtime module/export, and any script paths.
-4. If the runtime bundle changed, run `npm run build`. This regenerates
-   `dist/runtime.js`, updates its SHA-256 in `manifest.json`, and synchronizes
-   source runtime metadata.
-5. Run `npm run verify` and inspect the fixture payloads under
-   `tools/scrape-verify/out/`. The Android app can then discover the source on
-   its next manifest sync without source-specific Android changes.
+## Add or update an extension independently
 
-## Add a stream extractor
+- **Update**: bump `version` in `extensions/<id>/config.json`, edit the code,
+  `npm run build` (regenerates `extension.js` + manifest hashes).
+- **Add dependency on a shared module**: put `"dependencies": ["extractor-<x>",
+  "shared-runtime"]` in `config.json`; see the `MODULES` map in
+  `tools/build-extensions.js`.
+- **Recompute hashes without bumping**: `node tools/bump-manifest.js --no-bump`.
 
-1. Create `extractor/<extractor-id>/index.js` with pure parsing/request helpers.
-   Return only validated public media and subtitle candidates; do not invent a
-   URL when a provider returns no playable media, and filter DRM candidates.
-2. Register the extractor's `id`, `version`, `name`, `entry`, and capabilities
-   in the `extractors` array of `manifest.json`.
-3. Add deterministic fixture assertions to `tools/verify-extractors.js` and
-   provider fixtures alongside the extractor when a request/response handoff
-   needs coverage.
-4. Run `npm run verify`. The Android runtime will load the registered module or
-   extractor from the manifest and continue using the same normalized stream
-   contract.
+The Android app re-syncs `manifest.json` on the Setting screen. Modules are
+cached by SHA-256; a failed refresh falls back to the last verified snapshot
+with unchanged hashes.
 
-## Verification commands
+## Using a shared extractor
 
-Install the pinned JavaScript dependencies first:
+```js
+async function getStream(urlOrProvider, options) {
+  return globalThis.FreepiExtractors.resolve(urlOrProvider, options);
+}
+```
+
+- Resolution is by **explicit id**, **host**, or `options.provider`.
+- Every extractor returns `{ extractor, media, subtitles }`.
+- If a source has a custom stream format no shared extractor covers, it may
+  implement it locally — with a single server table it should still reuse
+  `FreepiExtractors.playlist.expand` to normalize HLS/DASH.
+
+## Verification
 
 ```bash
 npm install
-npm run verify
+npm run build     # bundles extensions, rewrites manifest hashes
+npm run verify    # manifest + schemas + fixture extension flows (offline)
+npm run verify:live  # Movy live catalog + MovieBox live catalog
+npm test          # alias of verify
 ```
 
-`npm run verify` checks manifest paths and IDs, P2P/Hydrax parsing and fixtures,
-MovieBox parser fixtures, and the Playwright Chromium scraper fixtures for
-home/list/detail/stream. It does not require live-site access. Optional live
-probes are available with:
+Live stream resolution is attempted too; providers behind Cloudflare report a
+typed `ACCESS_BLOCKED` error instead of failing other sources (see
+`tools/verify-extensions.js` for the exact behavior).
 
-```bash
-npm run verify:live
-```
+## Moving the old sources
 
-The live checks require network access and may report access restrictions from a
-provider. `npm run build` rebuilds the bundled runtime and updates the module
-hash recorded in `manifest.json`.
+LK21 and MovieBox were migrated from `src/` to `extensions/` with the same
+wired envelopes; the legacy `src/runtime/entry.js` bundle (`dist/runtime.js`)
+and its `verify-*` tooling have been removed. `manifest.json` now registers all
+three sources as independent IIFE modules with their own dependency trees, all
+SHA-256-verified, using the same `freepi.*.v1` contract the Android
+`RemoteSourceRuntime` already understands.

@@ -1,0 +1,31 @@
+{
+  "id": "lk21",
+  "name": "LK21",
+  "version": "1.2.0",
+  "language": "id",
+  "homepage": "https://tv13.lk21official.cc",
+  "sourceType": "catalog",
+  "entry": "extension.js",
+  "runtime": {
+    "version": 1,
+    "export": "lk21"
+  },
+  "operations": [
+    "home",
+    "search",
+    "list",
+    "detail",
+    "stream"
+  ],
+  "capabilities": [
+    "catalog",
+    "search",
+    "details",
+    "series",
+    "stream-resolution"
+  ],
+  "dependencies": [
+    "shared-runtime"
+  ],
+  "description": "Legacy WordPress catalog source (server-rendered DOM scraping)."
+}

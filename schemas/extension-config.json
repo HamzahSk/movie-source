@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://movie-source.invalid/schemas/extension-config.json",
+  "title": "extension config.json",
+  "type": "object",
+  "required": ["id", "name", "version", "entry", "operations", "runtime"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string" },
+    "version": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$" },
+    "language": { "type": "string" },
+    "homepage": { "type": "string" },
+    "sourceType": { "type": "string" },
+    "entry": { "type": "string" },
+    "runtime": {
+      "type": "object",
+      "required": ["version", "export"],
+      "properties": {
+        "version": { "const": 1 },
+        "export": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+      }
+    },
+    "operations": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["home", "search", "list", "detail", "episodes", "stream"] }
+    },
+    "capabilities": { "type": "array", "items": { "type": "string" } },
+    "dependencies": { "type": "array", "items": { "type": "string" } },
+    "api": { "type": "object" },
+    "defaults": { "type": "object" },
+    "description": { "type": "string" }
+  }
+}

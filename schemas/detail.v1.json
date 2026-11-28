@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://movie-source.invalid/schemas/detail.v1.json",
+  "title": "freepi.detail.v1",
+  "type": "object",
+  "required": ["schema", "ok", "data"],
+  "properties": {
+    "schema": { "const": "freepi.detail.v1" },
+    "ok": { "const": true },
+    "source": { "type": "object" },
+    "data": {
+      "type": "object",
+      "required": ["title"],
+      "properties": {
+        "title": { "type": "string" },
+        "url": { "type": "string" },
+        "poster": { "type": ["string", "null"] },
+        "backdrop": { "type": ["string", "null"] },
+        "synopsis": { "type": "string" },
+        "year": { "type": ["string", "null"] },
+        "durationText": { "type": ["string", "null"] },
+        "rating": { "type": ["string", "null"] },
+        "ratingCount": { "type": ["string", "null"] },
+        "imdbId": { "type": ["string", "null"] },
+        "quality": { "type": ["string", "null"] },
+        "genres": { "type": "array", "items": { "type": "string" } },
+        "countries": { "type": "array", "items": { "type": "string" } },
+        "directors": { "type": "array", "items": { "type": "string" } },
+        "cast": { "type": "array", "items": { "type": "string" } },
+        "trailerUrl": { "type": ["string", "null"] },
+        "published": { "type": ["string", "null"] },
+        "postId": { "type": ["string", "null"] },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["provider", "label", "embedUrl"],
+            "properties": {
+              "provider": { "type": "string" },
+              "label": { "type": "string" },
+              "embedUrl": { "type": "string" },
+              "decodedUrl": { "type": ["string", "null"] },
+              "maxQuality": { "type": ["string", "null"] },
+              "qualities": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "subtitles": { "type": "array" },
+        "related": { "type": "array", "items": { "$ref": "https://movie-source.invalid/schemas/card.json" } },
+        "seasons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "number": { "type": "integer" },
+              "episodes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["slug"],
+                  "properties": {
+                    "number": { "type": "integer" },
+                    "title": { "type": "string" },
+                    "slug": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "totalSeasons": { "type": "integer" },
+        "totalEpisodes": { "type": "integer" },
+        "currentSeason": { "type": ["integer", "null"] },
+        "currentEpisode": { "type": ["integer", "null"] },
+        "firstSlug": { "type": ["string", "null"] },
+        "latestSlug": { "type": ["string", "null"] },
+        "nextSlug": { "type": ["string", "null"] },
+        "prevSlug": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

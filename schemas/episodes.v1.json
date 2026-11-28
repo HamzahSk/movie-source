@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://movie-source.invalid/schemas/episodes.v1.json",
+  "title": "freepi.episodes.v1",
+  "type": "object",
+  "required": ["schema", "ok", "data"],
+  "properties": {
+    "schema": { "const": "freepi.episodes.v1" },
+    "ok": { "const": true },
+    "source": { "type": "object" },
+    "data": {
+      "type": "object",
+      "required": ["seasons"],
+      "properties": {
+        "seasons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["number", "episodes"],
+            "properties": {
+              "number": { "type": "integer" },
+              "episodes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["slug"],
+                  "properties": {
+                    "number": { "type": "integer" },
+                    "title": { "type": "string" },
+                    "slug": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "totalSeasons": { "type": "integer" },
+        "totalEpisodes": { "type": "integer" }
+      }
+    }
+  }
+}

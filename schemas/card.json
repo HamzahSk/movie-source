@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://movie-source.invalid/schemas/card.json",
+  "title": "freepi card",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["slug", "title", "url"],
+  "properties": {
+    "slug": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "url": { "type": "string", "format": "uri" },
+    "poster": { "type": ["string", "null"], "format": "uri" },
+    "rating": { "type": ["string", "null"] },
+    "quality": { "type": ["string", "null"] },
+    "duration": { "type": ["string", "null"] },
+    "genres": { "type": "array", "items": { "type": "string" } },
+    "year": { "type": ["string", "null"] }
+  }
+}

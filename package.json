@@ -2,14 +2,16 @@
   "name": "@hamzahsk/movie-source",
   "private": true,
   "type": "module",
+  "version": "2.0.0",
   "scripts": {
-    "verify": "node tools/verify-manifest.js && node tools/verify-extractors.js && node tools/verify-moviebox.js && node tools/scrape-verify/run.js fixtures",
-    "verify:live": "node tools/verify-moviebox-live.js && node tools/verify-hydrax-live.js",
-    "build": "node tools/build-runtime.js"
+    "build": "node tools/build-extensions.js",
+    "new": "node tools/new-extension.js",
+    "verify": "node tools/verify-manifest.js && node tools/verify-schemas.js && node tools/verify-extensions.js",
+    "verify:live": "node tools/verify-extensions.js --live && node tools/verify-moviebox-live.js",
+    "test": "node tools/verify-manifest.js && node tools/verify-schemas.js && node tools/verify-extensions.js"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2",
-    "playwright": "^1.49.1"
+    "esbuild": "^0.28.2"
   },
   "dependencies": {
     "devalue": "^6.0.4"

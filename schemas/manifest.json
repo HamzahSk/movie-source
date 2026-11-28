@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://movie-source.invalid/schemas/manifest.json",
+  "title": "movie-source manifest",
+  "type": "object",
+  "required": ["schemaVersion", "runtimeVersion", "version", "baseUrl", "sources", "modules"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "runtimeVersion": { "const": 1 },
+    "version": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$" },
+    "baseUrl": { "type": "string", "format": "uri" },
+    "sources": { "type": "array", "items": { "$ref": "#/definitions/source" } },
+    "extractors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "version", "name", "entry", "module"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "version": { "type": "string" },
+          "name": { "type": "string" },
+          "entry": { "type": "string" },
+          "module": { "type": "string" },
+          "dependencies": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "modules": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["path", "version", "sha256"],
+        "properties": {
+          "path": { "type": "string" },
+          "version": { "type": "string" },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "dependencies": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "source": {
+      "type": "object",
+      "required": ["id", "version", "name", "entry", "operations", "runtime"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "version": { "type": "string" },
+        "name": { "type": "string" },
+        "language": { "type": "string" },
+        "baseUrl": { "type": "string" },
+        "entry": { "type": "string" },
+        "capabilities": { "type": "array", "items": { "type": "string" } },
+        "operations": { "type": "array", "items": { "type": "string", "enum": ["home", "search", "list", "detail", "episodes", "stream"] } },
+        "runtime": {
+          "type": "object",
+          "required": ["version", "module", "export"],
+          "properties": {
+            "version": { "const": 1 },
+            "module": { "type": "string" },
+            "export": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+          }
+        },
+        "dependencies": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

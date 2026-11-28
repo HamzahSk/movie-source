@@ -1,0 +1,33 @@
+{
+  "id": "moviebox",
+  "name": "MovieBox",
+  "version": "1.2.0",
+  "language": "en",
+  "homepage": "https://movieboxhd.net",
+  "sourceType": "catalog",
+  "entry": "extension.js",
+  "runtime": {
+    "version": 1,
+    "export": "moviebox"
+  },
+  "operations": [
+    "home",
+    "search",
+    "list",
+    "detail",
+    "episodes",
+    "stream"
+  ],
+  "capabilities": [
+    "catalog",
+    "search",
+    "details",
+    "series",
+    "stream-resolution",
+    "subtitles"
+  ],
+  "dependencies": [
+    "shared-runtime"
+  ],
+  "description": "MovieBox h5 API catalog and playback client (web domain + native API)."
+}

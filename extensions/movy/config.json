@@ -1,0 +1,26 @@
+{
+  "id": "movy",
+  "name": "Movy",
+  "version": "1.0.0",
+  "language": "en",
+  "homepage": "https://db.wecollege.net/3",
+  "sourceType": "catalog",
+  "entry": "extension.js",
+  "runtime": {
+    "version": 1,
+    "export": "movy"
+  },
+  "operations": ["home", "search", "list", "detail", "episodes", "stream"],
+  "capabilities": ["catalog", "search", "details", "series", "stream-resolution", "subtitles", "multi-server"],
+  "dependencies": ["extractor-videasy"],
+  "api": {
+    "base": "https://db.wecollege.net/3",
+    "streamBase": "https://db.wecollege.net"
+  },
+  "defaults": {
+    "quality": "1080",
+    "subLimit": 25,
+    "servers": ["Miami", "Boise", "Vegas", "Reno", "Oakland"]
+  },
+  "description": "TMDB-based catalog (trending/discover/search) with Videasy multi-server stream resolution."
+}
